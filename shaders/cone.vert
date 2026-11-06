@@ -4,6 +4,7 @@
 layout(location = 0) in vec3 inPos;
 layout(location = 1) in vec3 inNormal;
 layout(location = 2) in vec3 inColor;
+layout(location = 3) in vec2 inUV;
 
 // Набор дескрипторов 0 - сцена: данные, общие для всех объектов
 layout(set = 0, binding = 0) uniform Scene {
@@ -28,6 +29,7 @@ layout(set = 1, binding = 0) uniform Model {
 layout(location = 0) out vec3 fragPos;
 layout(location = 1) out vec3 fragNormal;
 layout(location = 2) out vec3 fragColor;
+layout(location = 3) out vec2 fragUV;
 
 void main() {
     vec4 world = obj.model * vec4(inPos, 1.0);
@@ -37,4 +39,5 @@ void main() {
     fragPos = world.xyz;
     fragNormal = mat3(obj.normal_matrix) * inNormal;
     fragColor = inColor;
+    fragUV = inUV;
 }

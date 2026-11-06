@@ -4,6 +4,7 @@
 layout(location = 0) in vec3 fragPos;
 layout(location = 1) in vec3 fragNormal;
 layout(location = 2) in vec3 fragColor;
+layout(location = 3) in vec2 fragUV;
 
 // Выходной цвет пикселя
 layout(location = 0) out vec4 outColor;
@@ -26,6 +27,11 @@ layout(set = 1, binding = 0) uniform Model {
     vec4 albedo;
     vec4 specular;
 } obj;
+
+// set 1: текстура конкретного материала; set 1 binding 0 остаётся модельным UBO.
+layout(set = 1, binding = 1) uniform sampler2D albedo_texture;
+// Флаги нетривиального сэмплирования передаём через push constants.
+layout(push_constant) uniform TexturePush { vec4 params; } texture_push;
 
 // Источники света лежат в storage буферах, размер массива в шейдере не задан:
 // сколько источников использовать, говорят point_count и spot_count
@@ -67,10 +73,22 @@ void main() {
     vec3 n = normalize(fragNormal);
     vec3 v = normalize(scene.camera_pos.xyz - fragPos);
 
-    vec3 albedo = obj.albedo.rgb;
-    if (obj.albedo.w > 0.5) {
-        albedo *= fragColor;
+    vec2 uv = fragUV;
+    if (texture_push.params.z > 0.5) {
+        // Волнообразное смещение координат меняется со временем.
+        uv.x += texture_push.params.y * sin(16.0 * uv.y + 2.0 * texture_push.params.x);
+        uv.y += texture_push.params.y * cos(14.0 * uv.x - 1.6 * texture_push.params.x);
     }
+    vec3 texel = texture(albedo_texture, uv).rgb;
+    if (texture_push.params.z > 0.5) {
+        // Вторая выборка той же текстуры, но из других координат.
+        vec3 shifted = texture(albedo_texture, uv * 1.5 + vec2(0.25, 0.1)).rgb;
+        texel = mix(texel, shifted, 0.3);
+        // Анимированная модуляция яркости.
+        texel *= 0.85 + 0.15 * sin(3.0 * texture_push.params.x + uv.y * 12.0);
+    }
+    vec3 albedo = obj.albedo.rgb * texel;
+    if (obj.albedo.w > 0.5) albedo *= fragColor;
 
     // рассеянный свет
     vec3 result = albedo * scene.ambient.rgb * scene.ambient.w;
