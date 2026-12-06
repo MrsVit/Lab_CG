@@ -9,7 +9,7 @@ if(MSVC)
 	target_compile_options(${PROJECT_NAME} PRIVATE /W4 /wd4201)
 	target_link_options(${PROJECT_NAME} PRIVATE /subsystem:windows /entry:mainCRTStartup)
 	target_compile_definitions(${PROJECT_NAME} PRIVATE -D_USE_MATH_DEFINES)
-elseif(WIN32) # <-- ДОБАВЛЕНО: Поддержка MinGW/GCC на Windows
+elseif(WIN32) 
 	target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
 	target_compile_definitions(${PROJECT_NAME} PRIVATE -D_USE_MATH_DEFINES)
 elseif(LINUX OR APPLE)
@@ -103,6 +103,7 @@ if(GLSLC_FOUND)
 	compile_shader(cone.frag)
 	compile_shader(unlit.vert)
 	compile_shader(unlit.frag)
+	compile_shader(shadow.vert) # ЛР4: шейдер для рисования карты теней
 
 	add_custom_target(shaders DEPENDS ${_SHADER_BINARIES})
 	add_dependencies(${PROJECT_NAME} shaders)
