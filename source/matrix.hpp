@@ -2,10 +2,6 @@
 
 #include <cmath>
 
-// Матрица 4x4 хранится по столбцам (в GLSL вроде также):
-// элемент из строки r и столбца c лежит в m[c * 4 + r].
-// Вершина - это столбец (x, y, z, 1), поэтому преобразования пишутся справа налево:
-
 struct Mat4 {
 	float m[16];
 };
@@ -118,5 +114,35 @@ inline Mat4 mat_ortho(float half_h, float aspect, float z_near, float z_far) {
 	r.m[10] = -1.0f / (z_far - z_near);
 	r.m[14] = -z_near / (z_far - z_near);
 	r.m[15] = 1.0f;
+	return r;
+}
+
+// ЛР4: матрица LookAt (вид из точки eye на точку center, up - примерное направление "вверх").
+// Строки матрицы - оси новой системы координат (right, up, -forward), как и в makeView() камеры:
+// наблюдатель смотрит вдоль -Z. Матрица хранится по столбцам: элемент (строка r, столбец c) = m[c*4+r].
+inline Mat4 mat_look_at(const float eye[3], const float center[3], const float up[3]) {
+	float f[3] = { center[0] - eye[0], center[1] - eye[1], center[2] - eye[2] };
+	float fl = std::sqrt(f[0] * f[0] + f[1] * f[1] + f[2] * f[2]);
+	f[0] /= fl; f[1] /= fl; f[2] /= fl;
+
+	// s = f x up (ось "вправо")
+	float s[3] = { f[1] * up[2] - f[2] * up[1],
+	               f[2] * up[0] - f[0] * up[2],
+	               f[0] * up[1] - f[1] * up[0] };
+	float sl = std::sqrt(s[0] * s[0] + s[1] * s[1] + s[2] * s[2]);
+	s[0] /= sl; s[1] /= sl; s[2] /= sl;
+
+	// u = s x f (настоящая ось "вверх", перпендикулярная s и f)
+	const float u[3] = { s[1] * f[2] - s[2] * f[1],
+	                     s[2] * f[0] - s[0] * f[2],
+	                     s[0] * f[1] - s[1] * f[0] };
+
+	Mat4 r = mat_identity();
+	r.m[0] = s[0];  r.m[4] = s[1];  r.m[8]  = s[2];
+	r.m[1] = u[0];  r.m[5] = u[1];  r.m[9]  = u[2];
+	r.m[2] = -f[0]; r.m[6] = -f[1]; r.m[10] = -f[2];
+	r.m[12] = -(s[0] * eye[0] + s[1] * eye[1] + s[2] * eye[2]);
+	r.m[13] = -(u[0] * eye[0] + u[1] * eye[1] + u[2] * eye[2]);
+	r.m[14] =  (f[0] * eye[0] + f[1] * eye[1] + f[2] * eye[2]);
 	return r;
 }
