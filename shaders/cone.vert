@@ -15,6 +15,9 @@ layout(set = 0, binding = 0) uniform Scene {
     vec4 ambient;      // rgb - цвет рассеянного света, w - интенсивность
     int point_count;   // сколько точечных источников лежит в storage буфере
     int spot_count;    // сколько прожекторных источников лежит в storage буфере
+    mat4 sun_shadow;   // солнце (ортографическая проекция)
+    mat4 spot_shadow;  // прожектор (перспективная проекция)
+    vec4 shadow_params; // x - тень солнца вкл, y - тень прожектора вкл, z - номер прожектора, w - PCF вкл
 } scene;
 
 // Набор дескрипторов 1 - модель: свой набор у каждого объекта
@@ -30,6 +33,8 @@ layout(location = 0) out vec3 fragPos;
 layout(location = 1) out vec3 fragNormal;
 layout(location = 2) out vec3 fragColor;
 layout(location = 3) out vec2 fragUV;
+layout(location = 4) out vec4 fragSunShadow;
+layout(location = 5) out vec4 fragSpotShadow;
 
 void main() {
     vec4 world = obj.model * vec4(inPos, 1.0);
@@ -40,4 +45,8 @@ void main() {
     fragNormal = mat3(obj.normal_matrix) * inNormal;
     fragColor = inColor;
     fragUV = inUV;
+
+    // ЛР4: проецируем мировую точку матрицами источников света
+    fragSunShadow = scene.sun_shadow * world;
+    fragSpotShadow = scene.spot_shadow * world;
 }
