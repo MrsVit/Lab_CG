@@ -1,5 +1,4 @@
 #include "application.hpp"
-
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
